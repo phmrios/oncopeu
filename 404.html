@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Arquivo não encontrado</title>
+</head>
+<body>
+  <p>Arquivo não encontrado. <a href="/">Ver todos os arquivos</a></p>
+  <script>
+    const MOVED = {"SMART-DECISION_journal-club.pdf":"journal-club/SMART-DECISION_journal-club.pdf","Heart_Team_2026-12-15_AESM.pdf":"heart-team/Heart_Team_2026-12-15_AESM.pdf","Heart_Team_2026-12-11_DADS.pdf":"heart-team/Heart_Team_2026-12-11_DADS.pdf","controle_assistencial.pdf":"impressos/controle_assistencial.pdf","Gestao_Docs_as_Code.pdf":"ia-e-projetos/Gestao_Docs_as_Code.pdf","Orientação de uso - Template Heart Team IAMSPE v1.0.pdf":"heart-team/Orientação de uso - Template Heart Team IAMSPE v1.0.pdf","Template_Heart_Team_IAMSPE.pptx":"heart-team/Template_Heart_Team_IAMSPE.pptx","capecod.pdf":"journal-club/capecod.pdf","gasometria.pdf":"aulas/gasometria.pdf","BALANCE.pdf":"journal-club/BALANCE.pdf","cartao_dr_pedro_rios_A4_10_cartoes.pdf":"impressos/cartao_dr_pedro_rios_A4_10_cartoes.pdf","POLARIS_GOAL_COMPILER.txt":"ia-e-projetos/POLARIS_GOAL_COMPILER.txt","metodo-anotacoes.html":"metodo-anotacoes/metodo-anotacoes.html","folha-de-treino-a6.pdf":"metodo-anotacoes/folha-de-treino-a6.pdf","folha-de-treino-a5.pdf":"metodo-anotacoes/folha-de-treino-a5.pdf","folha-de-treino-a4.pdf":"metodo-anotacoes/folha-de-treino-a4.pdf","antibioticoterapia.pdf":"aulas/antibioticoterapia.pdf","aula-sodio.pdf":"aulas/aula-sodio.pdf","ADAPTA - PDF GABARITO.pdf":"ia-e-projetos/ADAPTA - PDF GABARITO.pdf","avatar.txt":"ia-e-projetos/avatar.txt"};
+    let name = '';
+    try { name = decodeURIComponent(location.pathname.slice(1)).normalize('NFC'); } catch {}
+    if (Object.hasOwn(MOVED, name)) {
+      location.replace('/' + MOVED[name].split('/').map(encodeURIComponent).join('/') + location.hash);
+    }
+  </script>
+</body>
+</html>

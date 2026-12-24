@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // build.js
-// Gera um index.html estático listando os arquivos da pasta atual.
+// Gera um index.html estático listando os arquivos da pasta atual e das subpastas,
+// e um 404.html que redireciona links antigos (arquivos que ficavam na raiz).
 // Uso: ./build.js  (ou node build.js)
 // Requisitos: Node 18+ (fs/promises, etc.)
 
@@ -11,12 +12,14 @@ const IGNORE = new Set([
   "build.js",
   "serve.js",
   "index.html",
+  "404.html",
   "robots.txt",
   "CNAME",
   "publicar.command",
   "AVALIACAO-SITE.md",
   ".DS_Store",
   "Thumbs.db",
+  "node_modules",
 ]);
 
 // Extensões que terão "preview" embutido
@@ -49,27 +52,66 @@ function asExt(name) {
   return ext || "";
 }
 
-async function main() {
-  const dir = process.cwd();
-  const entries = await fsp.readdir(dir, { withFileTypes: true });
-
+// Lista os arquivos de root/folder e, recursivamente, das subpastas.
+async function listFiles(root, folder = "") {
+  const entries = await fsp.readdir(path.join(root, folder), { withFileTypes: true });
   const files = [];
   for (const e of entries) {
+    if (IGNORE.has(e.name) || e.name.startsWith(".")) continue;
+    const rel = folder ? `${folder}/${e.name}` : e.name;
+    if (e.isDirectory()) {
+      files.push(...(await listFiles(root, rel)));
+      continue;
+    }
     if (!e.isFile()) continue;
-    if (IGNORE.has(e.name)) continue;
-    if (e.name.startsWith(".")) continue;
 
-    const full = path.join(dir, e.name);
-    const stat = await fsp.stat(full);
+    const stat = await fsp.stat(path.join(root, rel));
     const ext = asExt(e.name);
     files.push({
       name: e.name,
+      folder,
       ext,
       size: stat.size,
       mtimeMs: stat.mtimeMs,
       preview: PREVIEW[ext] || "link",
     });
   }
+  return files;
+}
+
+// Página 404: se o endereço era de um arquivo da raiz que foi para uma subpasta, redireciona.
+function notFoundPage(files) {
+  const moved = {};
+  for (const f of files) {
+    if (f.folder) moved[f.name.normalize("NFC")] = `${f.folder}/${f.name}`;
+  }
+  const movedJson = JSON.stringify(moved).replace(/</g, "\\u003c");
+  return `<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Arquivo não encontrado</title>
+</head>
+<body>
+  <p>Arquivo não encontrado. <a href="/">Ver todos os arquivos</a></p>
+  <script>
+    const MOVED = ${movedJson};
+    let name = '';
+    try { name = decodeURIComponent(location.pathname.slice(1)).normalize('NFC'); } catch {}
+    if (Object.hasOwn(MOVED, name)) {
+      location.replace('/' + MOVED[name].split('/').map(encodeURIComponent).join('/') + location.hash);
+    }
+  </script>
+</body>
+</html>
+`;
+}
+
+async function main() {
+  const dir = process.cwd();
+  const files = await listFiles(dir);
 
   // Ordena por data de modificação (mais recente primeiro)
   files.sort((a, b) => b.mtimeMs - a.mtimeMs);
@@ -323,9 +365,10 @@ async function main() {
       return new Date(ms).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
     }
     function metaFor(f) {
-      return [(f.ext || 'sem extensão').toUpperCase(), humanSize(f.size), fmtDate(f.mtimeMs)].join(' · ');
+      return [f.folder, (f.ext || 'sem extensão').toUpperCase(), humanSize(f.size), fmtDate(f.mtimeMs)].filter(Boolean).join(' · ');
     }
-    function urlFor(f) { return encodeURIComponent(f.name); }
+    function pathOf(f) { return f.folder ? f.folder + '/' + f.name : f.name; }
+    function urlFor(f) { return pathOf(f).split('/').map(encodeURIComponent).join('/'); }
     function icon(name) {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('class', 'i');
@@ -351,7 +394,7 @@ async function main() {
 
     function applyFilters() {
       const term = (q.value || '').toLowerCase().trim();
-      let items = FILES.filter(f => !term || f.name.toLowerCase().includes(term));
+      let items = FILES.filter(f => !term || pathOf(f).toLowerCase().includes(term));
 
       items.sort((a,b) => {
         switch (sort.value) {
@@ -485,6 +528,7 @@ async function main() {
 </html>`;
 
   await fsp.writeFile(path.join(dir, "index.html"), html, "utf8");
+  await fsp.writeFile(path.join(dir, "404.html"), notFoundPage(files), "utf8");
   await fsp.writeFile(path.join(dir, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf8");
   console.log(`✅ index.html gerado com ${files.length} arquivo(s).`);
 }
